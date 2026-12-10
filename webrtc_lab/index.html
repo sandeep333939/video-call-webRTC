@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebRTC Lab — Video Call Component</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>WebRTC Lab</h1>
+          <p class="subtitle">Peer-to-Peer Video &amp; DataChannel Component</p>
+        </div>
+      </div>
+
+      <form id="joinForm" class="room-bar" autocomplete="off">
+        <label class="field">
+          <span>Name</span>
+          <input id="nameInput" type="text" maxlength="40" placeholder="Your name" required />
+        </label>
+        <label class="field">
+          <span>Room</span>
+          <input id="roomInput" type="text" maxlength="64" placeholder="lab-room" required />
+        </label>
+        <button id="joinBtn" type="submit" class="btn btn-primary">Join Call</button>
+        <button id="leaveBtn" type="button" class="btn btn-danger" hidden>Leave</button>
+        <button id="copyLinkBtn" type="button" class="btn btn-ghost" title="Copy invite URL">Copy Link</button>
+      </form>
+
+      <div class="status-cluster">
+        <span id="signalStatus" class="pill pill-idle">Disconnected</span>
+        <span id="peerBadge" class="pill pill-muted">ID: —</span>
+      </div>
+    </header>
+
+    <div class="device-strip">
+      <div class="device-selects">
+        <label class="inline-select">
+          <span>Camera</span>
+          <select id="videoSource"></select>
+        </label>
+        <label class="inline-select">
+          <span>Microphone</span>
+          <select id="audioSource"></select>
+        </label>
+      </div>
+      <div class="device-actions">
+        <button id="previewBtn" type="button" class="btn btn-ghost btn-sm">Start Preview</button>
+        <button id="syntheticBtn" type="button" class="btn btn-ghost btn-sm" title="Use generated canvas + audio test stream when no camera is available">
+          Use Test Stream
+        </button>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <section class="stage-pane" aria-label="Video Call Stage">
+        <div id="videoGrid" class="video-grid" data-count="1">
+          <article id="localTile" class="video-tile is-local">
+            <video id="localVideo" autoplay playsinline muted></video>
+            <div class="tile-placeholder" id="localPlaceholder">
+              <div class="avatar-circle">You</div>
+              <span>Camera off or not started</span>
+            </div>
+            <div class="tile-overlay">
+              <div class="tile-identity">
+                <span id="localLabel" class="tile-name">You (Local)</span>
+                <span id="localMediaMode" class="tile-tag" hidden>Test</span>
+              </div>
+              <div class="tile-indicators">
+                <span id="localMicBadge" class="badge badge-ok">Mic On</span>
+                <span id="localCamBadge" class="badge badge-off">Cam Off</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="control-dock" role="toolbar" aria-label="Call Controls">
+          <button id="toggleMicBtn" type="button" class="dock-btn" disabled title="Mute / Unmute Microphone">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V20h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.07A7 7 0 0 1 5 11a1 1 0 1 1 2 0 5 5 0 0 0 10 0Z"/></svg>
+            <span>Mute</span>
+          </button>
+
+          <button id="toggleCamBtn" type="button" class="dock-btn" disabled title="Turn Camera On / Off">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.38l3.55 2.13A1 1 0 0 0 22 16.89V7.11a1 1 0 0 0-1.45-.86L17 8.38V8a2 2 0 0 0-2-2H4Z"/></svg>
+            <span>Stop Video</span>
+          </button>
+
+          <button id="shareScreenBtn" type="button" class="dock-btn" disabled title="Share Screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6v2h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2H5a2 2 0 0 1-2-2V5Zm9 2.41L9.7 9.7a1 1 0 0 1-1.4-1.4l3-3a1 1 0 0 1 1.4 0l3 3a1 1 0 1 1-1.4 1.4L12 7.41Z"/></svg>
+            <span>Share Screen</span>
+          </button>
+
+          <button id="toggleDrawerBtn" type="button" class="dock-btn is-active" title="Toggle Inspector &amp; Chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2Zm3 5a1 1 0 0 0 0 2h10a1 1 0 1 0 0-2H7Zm0 4a1 1 0 0 0 0 2h6a1 1 0 1 0 0-2H7Z"/></svg>
+            <span>Lab Panel</span>
+          </button>
+        </div>
+      </section>
+
+      <aside id="labDrawer" class="lab-drawer" aria-label="WebRTC Inspector and Chat">
+        <div class="drawer-tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" data-tab="chat" role="tab" aria-selected="true">Chat</button>
+          <button type="button" class="tab-btn" data-tab="stats" role="tab" aria-selected="false">RTC Stats</button>
+          <button type="button" class="tab-btn" data-tab="logs" role="tab" aria-selected="false">Signal Log</button>
+        </div>
+
+        <section id="tab-chat" class="tab-panel is-active">
+          <div id="chatMessages" class="scroll-box chat-list">
+            <p class="empty-hint">Messages send over P2P <code>RTCDataChannel</code> when connected, or signaling fallback.</p>
+          </div>
+          <form id="chatForm" class="chat-form">
+            <input id="chatInput" type="text" maxlength="500" placeholder="Send a message..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
+          </form>
+        </section>
+
+        <section id="tab-stats" class="tab-panel" hidden>
+          <div id="statsContainer" class="scroll-box stats-list">
+            <p class="empty-hint">Connect to a peer to inspect ICE candidates, RTT, bitrate, and codecs.</p>
+          </div>
+        </section>
+
+        <section id="tab-logs" class="tab-panel" hidden>
+          <div class="log-toolbar">
+            <span>Signaling &amp; ICE Events</span>
+            <button id="clearLogsBtn" type="button" class="btn btn-ghost btn-xs">Clear</button>
+          </div>
+          <div id="eventLog" class="scroll-box log-list"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

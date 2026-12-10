@@ -1,0 +1,21 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# TLS certificates and private keys
+cert.pem
+key.pem
+*.pem
+*.key
+*.crt
+
+# Editor / OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
